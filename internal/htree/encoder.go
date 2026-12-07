@@ -232,6 +232,17 @@ func Encode(w io.Writer, tree *correlate.Tree) error {
 		}
 	}
 
+	// 8. Relevant JS hints (optional, enabled via -with-js)
+	if len(tree.JSHints) > 0 {
+		b.WriteString("\n@js_hints\n")
+		for _, j := range tree.JSHints {
+			fmt.Fprintf(&b, "%s %s (%dB, score=%d) matches=[%s]\n", j.ID, j.URL, j.Size, j.Score, strings.Join(j.Reasons, ","))
+			for _, sn := range j.Snippets {
+				fmt.Fprintf(&b, "  snippet[%s]: %s\n", sn.Reason, singleLine(sn.Context))
+			}
+		}
+	}
+
 	_, err := io.WriteString(w, sanitizeUTF8Text(b.String()))
 	return err
 }

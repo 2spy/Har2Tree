@@ -50,6 +50,12 @@ go build -o har2tree ./cmd/har2tree
 # Auto-detect the dominant application domain and drop third-party traffic
 ./har2tree parse capture.har -auto-host -out-dir ./out
 
+# Include high-signal JS hints (@js_hints) without vendor/tracker JS noise
+./har2tree parse capture.har -auto-host -with-js -out-dir ./out
+
+# Standalone JS extractor (lists matched API/signing JS + snippets, optionally exports files)
+./har2tree js capture.har -auto-host -js-dir ./js_important
+
 # Explicitly allowlist specific hosts
 ./har2tree parse capture.har -hosts "api.example.com,auth.example.com" -out-dir ./out
 

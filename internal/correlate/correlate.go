@@ -43,6 +43,20 @@ type OutputRecord struct {
 	Tag  string
 }
 
+type JSSnippet struct {
+	Reason  string `json:"reason"`
+	Context string `json:"context"`
+}
+
+type JSHint struct {
+	ID       string      `json:"id"`
+	URL      string      `json:"url"`
+	Size     int64       `json:"size"`
+	Score    int         `json:"score"`
+	Reasons  []string    `json:"reasons"`
+	Snippets []JSSnippet `json:"snippets,omitempty"`
+}
+
 type Node struct {
 	ID            string
 	Index         int
@@ -82,6 +96,7 @@ type Tree struct {
 	Inputs     []*InputRecord
 	Opaques    []OpaqueRecord
 	Nodes      []*Node
+	JSHints    []JSHint `json:"js_hints,omitempty"`
 }
 
 type EngineOptions struct {
