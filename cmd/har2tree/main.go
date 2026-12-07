@@ -17,7 +17,7 @@ import (
 	"github.com/2spy/Har2Tree/internal/htree"
 )
 
-const appVersion = "1.0.0"
+const appVersion = "1.0.1"
 
 func main() {
 	if len(os.Args) < 2 {

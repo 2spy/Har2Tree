@@ -180,10 +180,10 @@ func ClassifyEntry(e Entry, opts FilterOptions) FilterDecision {
 	}
 
 	if !opts.KeepAssets {
-		hasSetCookie := HasHeader(e.Response.Headers, "set-cookie")
 		isRedirect := e.Response.Status >= 300 && e.Response.Status < 400 && (e.Response.RedirectURL != "" || HasHeader(e.Response.Headers, "location"))
 
-		if !hasSetCookie && !isRedirect {
+		// Always drop pure static media/styles/scripts (CDNs frequently attach Set-Cookie to .svg/.js/.png).
+		if !isRedirect {
 			ext := strings.ToLower(path.Ext(u.Path))
 			if _, ok := staticExtensions[ext]; ok {
 				return DecisionDropAsset

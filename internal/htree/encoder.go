@@ -232,8 +232,19 @@ func Encode(w io.Writer, tree *correlate.Tree) error {
 		}
 	}
 
-	_, err := io.WriteString(w, b.String())
+	_, err := io.WriteString(w, sanitizeUTF8Text(b.String()))
 	return err
+}
+
+func sanitizeUTF8Text(s string) string {
+	var out strings.Builder
+	out.Grow(len(s))
+	for _, r := range s {
+		if r == '\n' || (r >= 0x20 && r != 0x7f && r != '\uFFFD') {
+			out.WriteRune(r)
+		}
+	}
+	return out.String()
 }
 
 func computeBaseHeaders(nodes []*correlate.Node) ([]har.NameValue, map[string]string) {
@@ -331,8 +342,18 @@ func buildHeaderProfiles(nodes []*correlate.Node, baseMap map[string]string) ([]
 }
 
 func singleLine(s string) string {
-	s = strings.ReplaceAll(s, "\r\n", " ")
-	s = strings.ReplaceAll(s, "\n", " ")
-	s = strings.ReplaceAll(s, "\r", " ")
-	return s
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		switch {
+		case r == '\r' || r == '\n' || r == '\t':
+			b.WriteByte(' ')
+		case r < 0x20 || r == 0x7f || r == '\uFFFD':
+			// Strip control bytes (including NUL) and invalid UTF-8 so .htree is always clean UTF-8 text.
+			continue
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
