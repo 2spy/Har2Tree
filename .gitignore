@@ -1,0 +1,13 @@
+# Compiled binaries
+/har2tree
+/har2tree.exe
+dist/
+
+# Captures & local outputs (never commit personal HARs or credentials)
+*.har
+*.htree
+*.htree.json
+*.flow
+out/
+.env
+.env.*
