@@ -17,9 +17,10 @@ import (
 	"github.com/2spy/Har2Tree/internal/har"
 	"github.com/2spy/Har2Tree/internal/htree"
 	"github.com/2spy/Har2Tree/internal/jsfilter"
+	"github.com/2spy/Har2Tree/internal/mcpserver"
 )
 
-const appVersion = "1.1.0"
+const appVersion = "1.2.0"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -36,6 +37,11 @@ func main() {
 		runBlocks(os.Args[2:])
 	case "validate":
 		runValidate(os.Args[2:])
+	case "mcp":
+		if err := mcpserver.ServeStdio(os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintf(os.Stderr, "har2tree mcp error: %v\n", err)
+			os.Exit(1)
+		}
 	case "version", "-v", "--version":
 		fmt.Printf("har2tree v%s (HTREE/2, %s)\n", appVersion, blocks.FormatVersion)
 	case "help", "-h", "--help":
@@ -58,6 +64,7 @@ Usage:
   har2tree js <input.har> [flags]          Extract only high-signal API/signing JS files & snippets
   har2tree blocks <input.har> [flags]      Generate & validate reusable blocks via DeepSeek/OpenAI/Ollama
   har2tree validate <blocks.json> [flags]  Deterministically validate blocks against a .har or .htree.json
+  har2tree mcp                             Start MCP stdio server (for Gemini/Antigravity & Claude Code)
   har2tree version                         Print version
 
 Common filter flags (parse / js / blocks / validate):

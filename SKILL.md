@@ -1,60 +1,23 @@
 ---
-name: har2tree-blocks
-description: Compile raw .har files into compact .htree flow graphs with har2tree, then decompose them into reusable typed API workflow blocks without inventing headers or hidden client-side fields.
+name: har2tree
+description: Always use har2tree whenever the user shares, references, or asks to analyze, reverse-engineer, replay, or turn a .har (HTTP Archive) capture into code or reusable workflow blocks. Never read raw .har files directly.
 ---
 
-# Har2Tree → Reusable Workflow Blocks
+# Har2Tree Workflow (Gemini / Antigravity & Claude Code)
 
-## Step 1: Compile the HAR deterministically
+Whenever a user provides a `.har` file path or asks to analyze HTTP traffic from a HAR capture:
 
-Never read raw `.har` files directly with an LLM. Always compile them first with `har2tree`:
-
-```bash
-har2tree parse <capture.har> -out-dir <output_dir>
-# Optional: filter to specific target domains
-har2tree parse <capture.har> -hosts "api.example.com,auth.example.com" -o flow.htree
-```
-
-## Step 2: Read the `.htree` file
-
-Inspect:
-- `@hosts` and `@profile P0..Pn` (exact browser header templates)
-- `@inputs` (parameterized user inputs `{{IN:...}}`)
-- `@tree` (requests `R1..Rn`, `parent=[...]`, `order=[...]`, `hdr+`, `cookie`, `req.*`, `res.*`, `out`)
-- `@opaque_summary` (fields that could NOT be linked to any prior HTTP response)
-
-## Step 3: Decompose into Reusable Blocks (`blocks/*.yaml`)
-
-Group related requests (`R_i..R_j`) into modular, reusable blocks (e.g. `auth.login`, `catalog.poll`, `cart.add`, `order.submit`) with strict contracts:
-
-```yaml
-block: auth.login
-refs: [R1, R2]
-inputs:
-  - name: email
-    source: "{{IN:email_1}}"
-  - name: password
-    source: "{{IN:password_1}}"
-outputs:
-  - name: session_id
-    from: R1.cookie[sid]
-  - name: access_token
-    from: R2.json[access_token]
-generated_fields:
-  - target: R2.hdr[x-request-id]
-    generator: uuid4
-  - target: R2.json[ts]
-    generator: unix_ms
-opaque_dependencies:
-  - target: R2.json[client_sig]
-    meta: "len=64,charset=hex,H=3.91"
-    action: "REQUIRES_CLIENT_INSPECTION"
-success:
-  - R2.status == 200 and R2.json.ok == true
-```
-
-## Hard Rules (Never Violate)
-
-1. **Never fabricate headers or reorder them**: always reference the `@profile` and exact `order=[...]` from `.htree`.
-2. **Never guess `{{OPAQUE:...}}` fields**: explicitly list them under `opaque_dependencies` as requiring client-side inspection or external provider input.
-3. **Preserve exact correlation edges**: every `{{EXT:Ri.kind[path]}}` in `.htree` must map to an explicit extractor between steps or block `inputs`/`outputs`.
+1. **NEVER read the raw `.har` file directly** (HARs are often 15–500 MB of noise and raw PII).
+2. **Call the `har2tree_parse` MCP tool** (or run `har2tree parse <file.har> -auto-host -o /tmp/flow.htree` in the terminal if MCP is not loaded yet):
+   - Default to `auto_host: true` to isolate the primary application domain cleanly.
+   - Pass `with_js: true` whenever `@opaque_summary` lists client-side values or you need to inspect how the frontend builds API requests/headers.
+   - Use `hosts: "domain1,domain2"` if the flow spans multiple specific domains (e.g. site + auth/PSP).
+3. **Inspect the compiled `HTREE/2` output**:
+   - `@base_headers` & `@profile P0..Pn` + `order=[...]` give exact HTTP versions (`[h1.1]`/`[h2]`/`[h3]`) and exact header wire order.
+   - `parent=[R1,R2]` and `{{EXT:Ri.kind[path]}}` give exact deterministic token/cookie/redirect/HTML-JSON dependencies.
+   - `{{GEN:uuid4}}` / `{{GEN:unix_ms}}` identify client-generated values.
+   - `{{IN:...}}` are redacted user inputs/credentials/IPs — parameterize them in generated code.
+   - `{{OPAQUE:...}}` & `@opaque_summary` flag unexplained high-entropy client-side values — **never fabricate or guess how they are computed**; call `har2tree_js` to locate the exact JS snippet or report them explicitly.
+4. **If asked to produce reusable workflow blocks (`hblocks/1`)**:
+   - Group related requests (`R1..Rn`) into modular blocks (`auth.login`, `catalog.check`, `cart.add`, etc.).
+   - Always verify your JSON with `har2tree_validate` (or `har2tree validate blocks.json -har <file.har> -auto-host`) before presenting the final result.

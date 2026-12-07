@@ -84,9 +84,31 @@ export DEEPSEEK_API_KEY="sk-..."
 ./har2tree validate blocks.json -ir capture.htree.json
 ```
 
-### 4. Use as an AI Agent Skill
+### 4. Use as an MCP Server (Antigravity / Gemini & Claude Code)
 
-Drop [SKILL.md](SKILL.md) into your coding agent (Antigravity, Claude Code, Codex, Cursor) so it automatically compiles `.har` files via `har2tree parse`, reads the compact `.htree`, and validates generated blocks via `har2tree validate`.
+`har2tree` ships with a built-in, zero-dependency stdio MCP server exposing `har2tree_parse`, `har2tree_js`, and `har2tree_validate`:
+
+```bash
+# Install binary globally
+go build -o ~/.local/bin/har2tree ./cmd/har2tree
+
+# Claude Code (user scope)
+claude mcp add -s user har2tree -- ~/.local/bin/har2tree mcp
+```
+
+For Antigravity (`~/.gemini/config/mcp_config.json`):
+```json
+{
+  "mcpServers": {
+    "har2tree": {
+      "command": "/path/to/har2tree",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+You can also install [SKILL.md](SKILL.md) globally (`~/.gemini/config/skills/har2tree/SKILL.md` and `~/.claude/skills/har2tree/SKILL.md`) so your agent automatically invokes `har2tree` whenever you share a `.har` file.
 
 ## Documentation
 
